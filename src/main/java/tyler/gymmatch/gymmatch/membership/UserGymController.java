@@ -1,10 +1,9 @@
 package tyler.gymmatch.gymmatch.membership;
 
 import jakarta.validation.Valid;
-import java.util.List;
-import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+
 import tyler.gymmatch.gymmatch.membership.dto.UserGymRequest;
 import tyler.gymmatch.gymmatch.membership.dto.UserGymResponse;
 
@@ -16,15 +15,7 @@ public class UserGymController {
 
   public UserGymController(UserGymService usergymservice) {
     this.service = usergymservice;
-  }
-  ;
-
-  @GetMapping
-  public List<UserGymResponse> get_user_gym(
-      @ParameterObject @ModelAttribute UserGymRequest.GET data) {
-    return service.search(data);
-  }
-  ;
+  };
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)

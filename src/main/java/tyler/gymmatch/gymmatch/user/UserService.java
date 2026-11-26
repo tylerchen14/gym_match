@@ -1,5 +1,6 @@
 package tyler.gymmatch.gymmatch.user;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -18,9 +19,12 @@ import tyler.gymmatch.gymmatch.gym.Gym;
 import tyler.gymmatch.gymmatch.gym.GymRepository;
 import tyler.gymmatch.gymmatch.membership.UserGym;
 import tyler.gymmatch.gymmatch.membership.UserGymRepository;
+import tyler.gymmatch.gymmatch.membership.UserGymService;
+import tyler.gymmatch.gymmatch.membership.dto.UserGymRequest;
 import tyler.gymmatch.gymmatch.user.dto.UserRequest;
 import tyler.gymmatch.gymmatch.user.dto.UserResponse;
 import tyler.gymmatch.gymmatch.user.enums.UserEnums;
+import tyler.gymmatch.gymmatch.gym.GymMapper;;
 
 @Service
 public class UserService {
@@ -30,18 +34,24 @@ public class UserService {
   private final PasswordEncoder passwordEncoder;
   private final GymRepository gymRepo;
   private final UserGymRepository userGymRepo;
+  private final UserGymService userGymService;
+  private final GymMapper gymMapper;
 
   public UserService(
       UserRepository repo,
       UserMapper mapper,
       PasswordEncoder passwordEncoder,
       GymRepository gymRepo,
-      UserGymRepository userGymRepo) {
+      UserGymRepository userGymRepo,
+      UserGymService userGymService,
+      GymMapper gymMapper) {
     this.repo = repo;
     this.mapper = mapper;
     this.passwordEncoder = passwordEncoder;
     this.gymRepo = gymRepo;
     this.userGymRepo = userGymRepo;
+    this.userGymService = userGymService;
+    this.gymMapper = gymMapper;
   }
 
   public List<UserResponse> get(UserRequest.GET data) {
@@ -68,7 +78,7 @@ public class UserService {
       return cb.and(conditions.toArray(new Predicate[0]));
     };
 
-    return repo.findAll(spec).stream().map(mapper::toResponse).toList();
+    return repo.findAll(spec).stream().map(this::toUserResponse).toList();
   }
 
   @Transactional
@@ -106,7 +116,23 @@ public class UserService {
 
     userGymRepo.saveAll(userGyms);
 
-    return mapper.toResponse(saved);
+    return toUserResponse(saved);
+  }
+
+  @Transactional
+  public UserResponse add_user_gym(String userId, String gymId, Instant joinedAt) {
+
+    UserGymRequest.POST data = new UserGymRequest.POST(
+        userId,
+        gymId,
+        joinedAt != null ? joinedAt : Instant.now());
+
+    userGymService.create(data);
+
+    User user = repo.findById(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "找不到用戶"));
+
+    return toUserResponse(user);
+
   }
 
   @Transactional
@@ -120,7 +146,7 @@ public class UserService {
 
     mapper.update(data, user);
 
-    return mapper.toResponse(user);
+    return toUserResponse(user);
   }
 
   @Transactional
@@ -129,7 +155,7 @@ public class UserService {
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "找不到用戶"));
 
     user.setRole(role);
-    return mapper.toResponse(user);
+    return toUserResponse(user);
   }
 
   @Transactional
@@ -138,6 +164,21 @@ public class UserService {
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "找不到用戶"));
 
     repo.delete(user);
+  }
+
+  private UserResponse toUserResponse(User user) {
+    List<UserResponse.GymItem> gyms = user.getUserGyms().stream()
+        .map(userGym -> {
+          Gym gym = userGym.getGym();
+          long userCount = userGymRepo.countByGym_Id(gym.getId());
+
+          return new UserResponse.GymItem(
+              userGym.getJoinedAt(),
+              gymMapper.toResponse(gym, userCount));
+        })
+        .toList();
+
+    return mapper.toResponse(user, gyms);
   }
 
 }

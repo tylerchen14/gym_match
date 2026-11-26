@@ -9,5 +9,8 @@ public interface UserRepository
   boolean existsByAccount(String account);
 
   boolean existsByAccountAndIdNot(String account, String id);
+
+  
+
 }
 ;

@@ -4,7 +4,10 @@ format:
 	./mvnw spotless:apply
 
 start:
-	./mvnw clean spring-boot:run
+	./mvnw spring-boot:run
+
+compile:
+	./mvnw clean compile
 
 
 build_backend:

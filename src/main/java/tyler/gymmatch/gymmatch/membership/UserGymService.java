@@ -1,15 +1,10 @@
 package tyler.gymmatch.gymmatch.membership;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import jakarta.persistence.criteria.Predicate;
 import tyler.gymmatch.gymmatch.gym.Gym;
 import tyler.gymmatch.gymmatch.gym.GymRepository;
 import tyler.gymmatch.gymmatch.membership.dto.UserGymRequest;
@@ -36,32 +31,6 @@ public class UserGymService {
     this.gymRepo = gymRepo;
   }
 
-  public List<UserGymResponse> search(UserGymRequest.GET data) {
-
-    Specification<UserGym> spec = (root, query, cb) -> {
-      List<Predicate> conditions = new ArrayList<>();
-
-      if (data.id() != null && !data.id().isBlank()) {
-        conditions.add(cb.equal(root.get("id"), data.id()));
-      }
-      ;
-
-      if (data.userId() != null && !data.userId().isBlank()) {
-        conditions.add(cb.equal(root.get("user").get("id"), data.userId()));
-      }
-      ;
-
-      if (data.gymId() != null && !data.gymId().isBlank()) {
-        conditions.add(cb.equal(root.get("gym").get("id"), data.gymId()));
-      }
-      ;
-
-      return cb.and(conditions.toArray(new Predicate[0]));
-    };
-
-    return repo.findAll(spec).stream().map(mapper::toResponse).toList();
-  };
-
   @Transactional
   public UserGymResponse create(UserGymRequest.POST data) {
 
@@ -73,7 +42,11 @@ public class UserGymService {
         .findById(data.gymId())
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "找不到健身房"));
 
-    UserGym item = new UserGym(user, gym);
+    if (repo.findByUser_IdAndGym_Id(data.userId(), data.gymId()).isPresent()) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "使用者已加入這間健身房");
+    }
+
+    UserGym item = user.addGym(gym);
 
     UserGym saved = repo.save(item);
 
@@ -81,10 +54,23 @@ public class UserGymService {
   };
 
   @Transactional
-  public void delete(String usergymId) {
-    UserGym item = repo.findById(usergymId)
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "找不到關連"));
+  public void delete_user_gym(
+      String userId,
+      String gymId) {
+
+    UserGym item = repo.findByUser_IdAndGym_Id(userId, gymId).orElseThrow(() -> new ResponseStatusException(
+        HttpStatus.NOT_FOUND, "找不到使用者與健身房的對應資料"));
 
     repo.delete(item);
-  };
+  }
+
+  @Transactional
+  public void delete(
+      String usergymId) {
+
+    UserGym item = repo.findById(usergymId).orElseThrow(() -> new ResponseStatusException(
+        HttpStatus.NOT_FOUND, "找不到關連資料"));
+
+    repo.delete(item);
+  }
 }
