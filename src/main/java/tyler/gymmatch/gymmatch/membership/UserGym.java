@@ -22,11 +22,11 @@ public class UserGym extends BaseEntity {
   private String id;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "user_id", nullable = false, updatable = false)
+  @JoinColumn(name = "user_id", nullable = false)
   private User user;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "gym_id", nullable = false, updatable = false)
+  @JoinColumn(name = "gym_id", nullable = false)
   private Gym gym;
 
   @Column(nullable = false, updatable = false)

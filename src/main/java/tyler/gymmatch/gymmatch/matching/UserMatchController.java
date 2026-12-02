@@ -1,3 +1,5 @@
 package tyler.gymmatch.gymmatch.matching;
 
-public class MatchStatus {}
+public class UserMatchController {
+    
+}

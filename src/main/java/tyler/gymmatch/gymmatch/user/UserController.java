@@ -1,16 +1,12 @@
 package tyler.gymmatch.gymmatch.user;
 
 import jakarta.validation.Valid;
-
 import java.time.Instant;
 import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
-import tyler.gymmatch.gymmatch.membership.dto.UserGymResponse;
 import tyler.gymmatch.gymmatch.membership.UserGymService;
-import tyler.gymmatch.gymmatch.membership.dto.UserGymRequest;
 import tyler.gymmatch.gymmatch.user.dto.UserRequest;
 import tyler.gymmatch.gymmatch.user.dto.UserResponse;
 import tyler.gymmatch.gymmatch.user.enums.UserEnums;
@@ -22,12 +18,10 @@ public class UserController {
   private final UserService userService;
   private final UserGymService userGymService;
 
-  public UserController(
-      UserService userService,
-      UserGymService userGymService) {
+  public UserController(UserService userService, UserGymService userGymService) {
     this.userService = userService;
     this.userGymService = userGymService;
-  };
+  }
 
   @GetMapping
   public List<UserResponse> getUser(@ParameterObject @ModelAttribute UserRequest.GET data) {
@@ -45,9 +39,7 @@ public class UserController {
   public UserResponse addUserGym(
       @PathVariable("userId") String userId,
       @PathVariable("gymId") String gymId,
-      @RequestParam(value = "joinedAt", required = false) Instant joinedAt
-
-  ) {
+      @RequestParam(value = "joinedAt", required = false) Instant joinedAt) {
 
     return userService.add_user_gym(userId, gymId, joinedAt);
   }
@@ -73,8 +65,7 @@ public class UserController {
   @DeleteMapping("/{userId}/gyms/{gymId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void removeUserGym(
-      @PathVariable("userId") String userId,
-      @PathVariable("gymId") String gymId) {
+      @PathVariable("userId") String userId, @PathVariable("gymId") String gymId) {
     userGymService.delete_user_gym(userId, gymId);
   }
 }

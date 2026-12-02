@@ -1,3 +1,5 @@
 package tyler.gymmatch.gymmatch.matching.dto;
 
-public class MatchRequest {}
+public class UserMatchResponse {
+    
+}
