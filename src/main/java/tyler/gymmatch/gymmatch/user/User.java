@@ -1,14 +1,5 @@
 package tyler.gymmatch.gymmatch.user;
 
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.UUID;
-import java.util.List;
-
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -16,10 +7,17 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import tyler.gymmatch.gymmatch.base.BaseEntity;
 import tyler.gymmatch.gymmatch.gym.Gym;
-import tyler.gymmatch.gymmatch.user.enums.UserEnums;
 import tyler.gymmatch.gymmatch.membership.UserGym;
+import tyler.gymmatch.gymmatch.user.enums.UserEnums;
 
 @Entity
 @Table(name = "users")
@@ -40,7 +38,7 @@ public class User extends BaseEntity {
 
   @Enumerated(EnumType.STRING)
   @JdbcTypeCode(SqlTypes.VARCHAR)
-  @Column()
+  @Column
   private UserEnums.Gender gender;
 
   private LocalDate birthday;
@@ -59,8 +57,7 @@ public class User extends BaseEntity {
     return userGyms;
   }
 
-  protected User() {
-  }
+  protected User() {}
 
   public User(
       String account,
@@ -123,6 +120,10 @@ public class User extends BaseEntity {
 
   public void setRole(UserEnums.Role role) {
     this.role = role;
+  }
+
+  public void setlastLogin(Instant lastLogin) {
+    this.lastLogin = lastLogin;
   }
 
   public UserGym addGym(Gym gym) {

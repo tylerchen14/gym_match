@@ -8,6 +8,4 @@ public interface UserSwipeRepo
     extends JpaRepository<UserSwipe, String>, JpaSpecificationExecutor<UserSwipe> {
 
   Optional<UserSwipe> findBySwiper_IdAndTargetUser_Id(String swiperId, String targetUserId);
-
-  
 }

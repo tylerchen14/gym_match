@@ -9,7 +9,10 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import tyler.gymmatch.gymmatch.matching.UserMatch;
+import tyler.gymmatch.gymmatch.matching.UserMatchRepo;
 import tyler.gymmatch.gymmatch.swipe.dto.*;
+import tyler.gymmatch.gymmatch.swipe.enums.UserSwipeEnum;
 import tyler.gymmatch.gymmatch.user.User;
 import tyler.gymmatch.gymmatch.user.UserRepository;
 
@@ -19,11 +22,17 @@ public class UserSwipeService {
   private final UserSwipeRepo repo;
   private final UserSwipeMapper mapper;
   private final UserRepository user_repo;
+  private final UserMatchRepo match_repo;
 
-  public UserSwipeService(UserSwipeRepo repo, UserSwipeMapper mapper, UserRepository user_repo) {
+  public UserSwipeService(
+      UserSwipeRepo repo,
+      UserSwipeMapper mapper,
+      UserRepository user_repo,
+      UserMatchRepo match_repo) {
     this.repo = repo;
     this.mapper = mapper;
     this.user_repo = user_repo;
+    this.match_repo = match_repo;
   }
 
   public List<UserSwipeResponse> search(UserSwipeRequest.GET data) {
@@ -80,6 +89,48 @@ public class UserSwipeService {
 
     mapper.update(data, swipe);
 
-    return mapper.toResponse(repo.saveAndFlush(swipe));
+    UserSwipe savedSwipe = repo.saveAndFlush(swipe);
+
+    updateMatchStatus(savedSwipe);
+
+    return mapper.toResponse(savedSwipe);
+  }
+
+  private void updateMatchStatus(UserSwipe swipe) {
+    String swiperId = swipe.getSwiperId();
+    String targetUserId = swipe.getTargetUserId();
+
+    boolean swiperFirst = swiperId.compareTo(targetUserId) < 0;
+    String userAId = swiperFirst ? swiperId : targetUserId;
+    String userBId = swiperFirst ? targetUserId : swiperId;
+
+    if (UserSwipeEnum.Decision.PASS.name().equals(swipe.getDecision())) {
+      match_repo
+          .findByUserA_IdAndUserB_IdAndUnmatchedAtIsNull(userAId, userBId)
+          .ifPresent(match -> match.setUnmatchedAt(Instant.now()));
+
+      return;
+    }
+
+    boolean likedBack =
+        (repo.findBySwiper_IdAndTargetUser_Id(targetUserId, swiperId)
+                .filter(reverseSwipe ->
+                    UserSwipeEnum.Decision.LIKE.name().equals(reverseSwipe.getDecision())))
+            .isPresent();
+
+    if (!likedBack) {
+      return;
+    }
+
+    match_repo
+        .findByUserA_IdAndUserB_Id(userAId, userBId)
+        .ifPresentOrElse(
+            match -> match.setUnmatchedAt(null),
+            () -> {
+              User userA = swiperFirst ? swipe.getSwiper() : swipe.getTargetUser();
+              User userB = swiperFirst ? swipe.getTargetUser() : swipe.getSwiper();
+
+              match_repo.save(new UserMatch(userA, userB, Instant.now()));
+            });
   }
 }
