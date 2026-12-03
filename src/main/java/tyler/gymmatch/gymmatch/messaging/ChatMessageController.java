@@ -2,8 +2,8 @@ package tyler.gymmatch.gymmatch.messaging;
 
 import jakarta.validation.Valid;
 import java.util.List;
-
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,14 +19,18 @@ import tyler.gymmatch.gymmatch.messaging.dto.ChatMessageResponse;
 public class ChatMessageController {
 
   private ChatMessageService service;
+  private SimpMessagingTemplate messagingTemplate;
 
-  public ChatMessageController(ChatMessageService service) {
+  public ChatMessageController(
+      ChatMessageService service, SimpMessagingTemplate messagingTemplate) {
     this.service = service;
+    this.messagingTemplate = messagingTemplate;
   }
 
   @GetMapping
-  public List<ChatMessageResponse> search(@PathVariable("matchId") String matchId,
-@ParameterObject @ModelAttribute ChatMessageRequest.GET data) {
+  public List<ChatMessageResponse> search(
+      @PathVariable("matchId") String matchId,
+      @ParameterObject @ModelAttribute ChatMessageRequest.GET data) {
     return service.search(matchId, data);
   }
 
@@ -34,6 +38,9 @@ public class ChatMessageController {
   public ChatMessageResponse create(
       @PathVariable("matchId") String matchId, @Valid @RequestBody ChatMessageRequest.CREATE data) {
 
-    return service.create(matchId, data);
+    ChatMessageResponse message = service.create(matchId, data);
+    messagingTemplate.convertAndSend("/topic/matches/" + matchId, message);
+
+    return message;
   }
 }

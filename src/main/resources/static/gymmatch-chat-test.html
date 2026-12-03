@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GymMatch 聊天室測試</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#eef3f2;color:#172b28;font:16px system-ui,sans-serif}
+main{max-width:760px;margin:32px auto;padding:0 16px} h1{font-size:26px}
+section{background:white;border:1px solid #d5e1dd;border-radius:14px;padding:16px}
+form{display:flex;gap:10px;align-items:end;flex-wrap:wrap} label{flex:1;min-width:180px}
+input,button{font:inherit;padding:9px 12px;border-radius:8px} input{width:100%;border:1px solid #aebfbb}
+button{background:#0c6354;color:white;border:0;cursor:pointer} button:disabled{opacity:.5;cursor:default}
+#messages{height:42vh;min-height:200px;overflow:auto;margin:0 0 14px;padding:0;list-style:none}
+li{background:#edf2f1;border-radius:10px;margin:8px 0;padding:8px 12px;width:fit-content;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
+.mine{margin-left:auto;background:#d5f0e5} small{display:block;color:#48635d} #status,#error{min-height:1.3em} #error{color:#9d2731}
+</style>
+<main>
+<h1>GymMatch 聊天室測試</h1>
+<section>
+<form id="join">
+<label>配對 ID <input id="match" required placeholder="match_…"></label>
+<label>自己的使用者 ID <input id="sender" required placeholder="user_…"></label>
+<button>連線</button>
+</form>
+<p id="status" role="status">尚未連線</p>
+<ul id="messages" aria-label="聊天訊息"></ul>
+<form id="compose">
+<label>訊息 <input id="content" required maxlength="2000" autocomplete="off"></label>
+<button id="send" disabled>送出</button>
+</form>
+<p id="error" role="alert"></p>
+</section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const messages = new Map();
+let socket;
+let room;
+
+function render(message) {
+  if (message.id == null || typeof message.content !== "string") return;
+  const sender = message.sender_id ?? message.senderId ?? message.sender?.id ?? "";
+  const item = messages.get(message.id) ?? document.createElement("li");
+  const author = document.createElement("small");
+  author.textContent = sender === room.sender ? "自己" : sender || "訊息";
+  item.className = sender === room.sender ? "mine" : "";
+  item.replaceChildren(author, document.createTextNode(message.content));
+  if (!messages.has(message.id)) $("messages").append(item);
+  messages.set(message.id, item);
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+
+async function request(url, options) {
+  const response = await fetch(url, options);
+  if (!response.ok) throw new Error("HTTP " + response.status + " " + (await response.text()));
+  return response.json();
+}
+
+$("join").onsubmit = event => {
+  event.preventDefault();
+  const match = $("match").value.trim();
+  const sender = $("sender").value.trim();
+  if (location.protocol === "file:") {
+    $("error").textContent = "請把 HTML 放進 Spring Boot 的 static 目錄，再用後端網址開啟。";
+    return;
+  }
+  if (!match || !sender || /[\r\n\0]/.test(match)) return;
+  socket?.close();
+  messages.clear();
+  $("messages").replaceChildren();
+  $("error").textContent = "";
+  $("send").disabled = true;
+  $("status").textContent = "連線中…";
+  const base = new URL(".", location.href);
+  const api = new URL("api/matches/" + encodeURIComponent(match) + "/messages", base);
+  const ws = new URL("ws", base);
+  ws.protocol = base.protocol === "https:" ? "wss:" : "ws:";
+  room = { sender, api };
+  const connection = new WebSocket(ws, "v12.stomp");
+  socket = connection;
+  connection.onopen = () => {
+    if (socket !== connection) return;
+    connection.send("CONNECT\naccept-version:1.2\nhost:" + location.hostname + "\nheart-beat:0,0\n\n\0");
+  };
+
+  let buffer = "";
+  let historyLoaded = false;
+  const pending = [];
+  connection.onmessage = async ({data}) => {
+    if (socket !== connection) return;
+    buffer += data;
+    let end;
+    while ((end = buffer.indexOf("\0")) >= 0) {
+      const frame = buffer.slice(0, end).replace(/^[\r\n]+/, "");
+      buffer = buffer.slice(end + 1);
+      const separator = frame.match(/\r?\n\r?\n/);
+      if (!separator) continue;
+      const command = frame.split(/\r?\n/, 1)[0];
+      const body = frame.slice(separator.index + separator[0].length);
+      if (command === "CONNECTED") {
+        connection.send("SUBSCRIBE\nid:chat\nack:auto\ndestination:/topic/matches/" + match + "\n\n\0");
+        $("status").textContent = "已連線 · " + match;
+        request(api + "?limit=30&offset=0")
+          .then(history => {
+            if (socket === connection) history.forEach(render);
+          })
+          .catch(error => {
+            if (socket === connection) $("error").textContent = "歷史訊息讀取失敗：" + error.message;
+          })
+          .finally(() => {
+            if (socket !== connection) return;
+            historyLoaded = true;
+            pending.forEach(render);
+            $("send").disabled = connection.readyState !== WebSocket.OPEN;
+          });
+      } else if (command === "MESSAGE") {
+        try {
+          const message = JSON.parse(body);
+          if (historyLoaded) render(message);
+          else pending.push(message);
+        } catch {
+          $("error").textContent = "收到的訊息無法解析。";
+        }
+      } else if (command === "ERROR") {
+        $("error").textContent = body || "STOMP 連線發生錯誤。";
+      }
+    }
+  };
+  connection.onerror = () => {
+    if (socket === connection) $("error").textContent = "WebSocket 連線失敗，請確認後端 /ws 設定。";
+  };
+  connection.onclose = () => {
+    if (socket !== connection) return;
+    $("status").textContent = "已斷線，可按「連線」重試";
+    $("send").disabled = true;
+  };
+};
+
+$("compose").onsubmit = async event => {
+  event.preventDefault();
+  const content = $("content").value.trim();
+  if (!room || $("send").disabled || !content) return;
+  const connection = socket;
+  $("send").disabled = true;
+  $("error").textContent = "";
+  try {
+    const saved = await request(room.api, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({sender_id: room.sender, content})
+    });
+    if (socket === connection) {
+      render(saved);
+      if ($("content").value.trim() === content) $("content").value = "";
+    }
+  } catch (error) {
+    if (socket === connection) $("error").textContent = "送出失敗：" + error.message;
+  } finally {
+    if (socket === connection) $("send").disabled = connection.readyState !== WebSocket.OPEN;
+  }
+};
+</script>
+</html>
