@@ -1,0 +1,39 @@
+package tyler.gymmatch.gymmatch.messaging;
+
+import jakarta.validation.Valid;
+import java.util.List;
+
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import tyler.gymmatch.gymmatch.messaging.dto.ChatMessageRequest;
+import tyler.gymmatch.gymmatch.messaging.dto.ChatMessageResponse;
+
+@RestController
+@RequestMapping("/api/matches/{matchId}/messages")
+public class ChatMessageController {
+
+  private ChatMessageService service;
+
+  public ChatMessageController(ChatMessageService service) {
+    this.service = service;
+  }
+
+  @GetMapping
+  public List<ChatMessageResponse> search(@PathVariable("matchId") String matchId,
+@ParameterObject @ModelAttribute ChatMessageRequest.GET data) {
+    return service.search(matchId, data);
+  }
+
+  @PostMapping
+  public ChatMessageResponse create(
+      @PathVariable("matchId") String matchId, @Valid @RequestBody ChatMessageRequest.CREATE data) {
+
+    return service.create(matchId, data);
+  }
+}
