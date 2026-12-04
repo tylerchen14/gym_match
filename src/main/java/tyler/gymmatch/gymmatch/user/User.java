@@ -86,6 +86,10 @@ public class User extends BaseEntity {
     return account;
   }
 
+  public String getPassword() {
+    return passwordHash;
+  }
+
   public String getName() {
     return name;
   }

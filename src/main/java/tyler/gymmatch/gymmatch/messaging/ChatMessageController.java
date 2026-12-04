@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tyler.gymmatch.gymmatch.messaging.dto.ChatMessageRequest;
 import tyler.gymmatch.gymmatch.messaging.dto.ChatMessageResponse;
+import tyler.gymmatch.gymmatch.security.GymMatchPrincipal;
 
 @RestController
 @RequestMapping("/api/matches/{matchId}/messages")
@@ -36,9 +38,11 @@ public class ChatMessageController {
 
   @PostMapping
   public ChatMessageResponse create(
-      @PathVariable("matchId") String matchId, @Valid @RequestBody ChatMessageRequest.CREATE data) {
+      @AuthenticationPrincipal GymMatchPrincipal currentUser,
+      @PathVariable("matchId") String matchId,
+      @Valid @RequestBody ChatMessageRequest.CREATE data) {
 
-    ChatMessageResponse message = service.create(matchId, data);
+    ChatMessageResponse message = service.create(matchId, currentUser.getId(), data);
     messagingTemplate.convertAndSend("/topic/matches/" + matchId, message);
 
     return message;

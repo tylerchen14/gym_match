@@ -26,5 +26,5 @@ public class ChatMessageRequest {
   }
 
   @Schema(name = "ChatMessageCreateRequest")
-  public record CREATE(@NotNull String sender_id, @NotNull String content) {}
+  public record CREATE( @NotNull String content) {}
 }

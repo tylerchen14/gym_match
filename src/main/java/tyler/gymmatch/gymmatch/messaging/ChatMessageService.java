@@ -69,9 +69,8 @@ public class ChatMessageService {
   }
 
   @Transactional
-  public ChatMessageResponse create(String matchId, ChatMessageRequest.CREATE data) {
-
-    String sender_id = data.sender_id();
+  public ChatMessageResponse create(
+      String matchId, String sender_id, ChatMessageRequest.CREATE data) {
 
     User user =
         user_repo

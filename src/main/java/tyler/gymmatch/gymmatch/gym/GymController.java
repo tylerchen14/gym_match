@@ -18,7 +18,7 @@ import tyler.gymmatch.gymmatch.gym.dto.GymRequest;
 import tyler.gymmatch.gymmatch.gym.dto.GymResponse;
 
 @RestController
-@RequestMapping("/gyms")
+@RequestMapping("/api/gyms")
 public class GymController {
 
   private final GymService gymService;

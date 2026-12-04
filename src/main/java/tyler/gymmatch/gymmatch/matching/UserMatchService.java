@@ -28,6 +28,13 @@ public class UserMatchService {
             conditions.add(cb.equal(root.get("id"), data.id()));
           }
 
+          if (data.userId() != null && !data.userId().isBlank()) {
+            conditions.add(
+                cb.or(
+                    cb.equal(root.get("userA").get("Id"), data.userId()),
+                    cb.equal(root.get("userB").get("Id"), data.userId())));
+          }
+
           if (data.is_matched() != null) {
             conditions.add(
                 data.is_matched()
