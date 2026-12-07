@@ -4,6 +4,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
+
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import tyler.gymmatch.gymmatch.user.enums.UserEnums;
@@ -29,4 +31,7 @@ public class UserRequest {
       @Schema(example = "OTHER") UserEnums.Gender gender,
       @Schema(example = "2018-02-20") @Past LocalDate birthday,
       @Schema(example = "[\"gym_001\", \"gym_002\"]") List<@NotBlank String> gymIds) {}
+
+  @Schema(name = "UserAddGymRequest")
+  public record ADD_GYM(@Schema(example = "2023-01-01T00:00:00Z") Instant joinedAt) {}
 }

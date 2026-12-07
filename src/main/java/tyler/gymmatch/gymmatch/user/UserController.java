@@ -1,7 +1,6 @@
 package tyler.gymmatch.gymmatch.user;
 
 import jakarta.validation.Valid;
-import java.time.Instant;
 import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
@@ -41,9 +40,9 @@ public class UserController {
   public UserResponse addUserGym(
       @PathVariable("userId") String userId,
       @PathVariable("gymId") String gymId,
-      @RequestParam(value = "joinedAt", required = false) Instant joinedAt) {
+      @RequestBody UserRequest.ADD_GYM data) {
 
-    return userService.add_user_gym(userId, gymId, joinedAt);
+    return userService.add_user_gym(userId, gymId, data.joinedAt());
   }
 
   @PostMapping("/me/gyms/{gymId}")
@@ -51,9 +50,9 @@ public class UserController {
   public UserResponse addMeGym(
       @AuthenticationPrincipal GymMatchPrincipal currentUser,
       @PathVariable("gymId") String gymId,
-      @RequestParam(value = "joinedAt", required = false) Instant joinedAt) {
+      @RequestBody UserRequest.ADD_GYM data) {
 
-    return userService.add_user_gym(currentUser.getId(), gymId, joinedAt);
+    return userService.add_user_gym(currentUser.getId(), gymId, data.joinedAt());
   }
 
   @PatchMapping("/{userId}")

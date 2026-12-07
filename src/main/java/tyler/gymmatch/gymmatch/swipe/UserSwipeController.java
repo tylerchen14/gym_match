@@ -24,6 +24,12 @@ public class UserSwipeController {
     this.service = service;
   }
 
+  @GetMapping("/candidates")
+  public List<UserSwipeCandidateResponse> getCandidates(
+      @AuthenticationPrincipal GymMatchPrincipal currentUser) {
+    return service.getCandidates(currentUser.getId());
+  }
+
   @GetMapping
   public List<UserSwipeResponse> getSwipe(
       @ParameterObject @ModelAttribute UserSwipeRequest.GET data) {

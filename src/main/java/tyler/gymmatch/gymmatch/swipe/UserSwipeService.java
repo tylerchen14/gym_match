@@ -1,16 +1,20 @@
 package tyler.gymmatch.gymmatch.swipe;
 
 import jakarta.persistence.criteria.Predicate;
-import jakarta.transaction.Transactional;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Period;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import tyler.gymmatch.gymmatch.config.AppConfig;
 import tyler.gymmatch.gymmatch.matching.UserMatch;
 import tyler.gymmatch.gymmatch.matching.UserMatchRepo;
+import tyler.gymmatch.gymmatch.membership.UserGym;
 import tyler.gymmatch.gymmatch.swipe.dto.*;
 import tyler.gymmatch.gymmatch.swipe.enums.UserSwipeEnum;
 import tyler.gymmatch.gymmatch.user.User;
@@ -23,16 +27,19 @@ public class UserSwipeService {
   private final UserSwipeMapper mapper;
   private final UserRepository user_repo;
   private final UserMatchRepo match_repo;
+  private final AppConfig config;
 
   public UserSwipeService(
       UserSwipeRepo repo,
       UserSwipeMapper mapper,
       UserRepository user_repo,
-      UserMatchRepo match_repo) {
+      UserMatchRepo match_repo,
+      AppConfig config) {
     this.repo = repo;
     this.mapper = mapper;
     this.user_repo = user_repo;
     this.match_repo = match_repo;
+    this.config = config;
   }
 
   public List<UserSwipeResponse> search(UserSwipeRequest.GET data) {
@@ -57,6 +64,60 @@ public class UserSwipeService {
         };
 
     return repo.findAll(spec).stream().map(mapper::toResponse).toList();
+  }
+
+  @Transactional(readOnly = true)
+  public List<UserSwipeCandidateResponse> getCandidates(String swiperId) {
+
+    LocalDate today = LocalDate.now(config.getTimeZone());
+
+    Specification<User> spec =
+        (candidate, query, cb) -> {
+          var candidateId = candidate.get("id");
+
+          var sameGym = query.subquery(Integer.class);
+          var myGym = sameGym.from(UserGym.class);
+          var candidateGym = sameGym.from(UserGym.class);
+
+          sameGym
+              .select(cb.literal(1))
+              .where(
+                  cb.equal(myGym.get("user").get("id"), swiperId),
+                  cb.equal(candidateGym.get("user").get("id"), candidateId),
+                  cb.equal(myGym.get("gym").get("id"), candidateGym.get("gym").get("id")));
+
+          var matchBefore = query.subquery(Integer.class);
+          var match = matchBefore.from(UserMatch.class);
+          var userAId = match.get("userA").get("id");
+          var userBId = match.get("userB").get("id");
+
+          matchBefore
+              .select(cb.literal(1))
+              .where(
+                  cb.or(
+                      cb.and(cb.equal(userAId, swiperId), cb.equal(userBId, candidateId)),
+                      cb.and(cb.equal(userBId, swiperId), cb.equal(userAId, candidateId))));
+
+          return cb.and(
+              cb.notEqual(candidateId, swiperId),
+              cb.exists(sameGym),
+              cb.not(cb.exists(matchBefore)));
+        };
+
+    return user_repo.findAll(spec).stream()
+        .map(candidate -> {
+          LocalDate birthday = candidate.getBirthday();
+          Integer age = birthday == null ? null : Period.between(birthday, today).getYears();
+
+          var gyms =
+              candidate.getUserGyms().stream()
+                  .map(UserGym::getGym)
+                  .map(gym -> new UserSwipeCandidateResponse.GymItem(gym.getId(), gym.getName()))
+                  .toList();
+
+          return new UserSwipeCandidateResponse(candidate.getId(), candidate.getName(), age, gyms);
+        })
+        .toList();
   }
 
   @Transactional
