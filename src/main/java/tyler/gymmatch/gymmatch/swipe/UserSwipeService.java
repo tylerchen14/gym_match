@@ -127,6 +127,14 @@ public class UserSwipeService {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "不能對自己滑動");
     }
 
+    boolean swiperFirst = swiperId.compareTo(targetUserId) < 0;
+    String lockUserId = swiperFirst ? swiperId : targetUserId;
+    String notFoundMessage = swiperFirst ? "找不到滑動者" : "找不到目標用戶";
+
+    user_repo
+        .findByIdForUpdate(lockUserId)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, notFoundMessage));
+
     String decision = data.decision().name();
     Instant swipedAt = data.swipedAt() == null ? Instant.now() : data.swipedAt();
 
