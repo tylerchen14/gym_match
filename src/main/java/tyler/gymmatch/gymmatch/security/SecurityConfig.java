@@ -69,6 +69,8 @@ public class SecurityConfig {
                 .hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/matches")
                 .hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/api/submissions/{submissionId}")
+                .hasRole("ADMIN")
                 .anyRequest()
                 .authenticated())
         .csrf(csrf ->

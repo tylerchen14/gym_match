@@ -4,7 +4,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
-
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -32,6 +31,9 @@ public class UserRequest {
       @Schema(example = "2018-02-20") @Past LocalDate birthday,
       @Schema(example = "[\"gym_001\", \"gym_002\"]") List<@NotBlank String> gymIds) {}
 
-  @Schema(name = "UserAddGymRequest")
-  public record ADD_GYM(@Schema(example = "2023-01-01T00:00:00Z") Instant joinedAt) {}
+  @Schema(name = "UserJoinGymRequest")
+  public record JOIN_GYM(
+      @Schema(example = "2023-01-01T00:00:00Z") Instant joinedAt,
+      @NotNull @Schema(example = "25.033964") Double latitude,
+      @NotNull @Schema(example = "121.564468") Double longitude) {}
 }

@@ -21,6 +21,12 @@ public class Gym extends BaseEntity {
   @Column(nullable = false)
   private String address;
 
+  @Column(nullable = false)
+  private Double latitude;
+
+  @Column(nullable = false)
+  private Double longitude;
+
   private String phone;
   private String email;
   private String website;
@@ -31,15 +37,23 @@ public class Gym extends BaseEntity {
   protected Gym() {}
 
   public Gym(
-      String name, String address, String phone, String email, String website, String description) {
+      String name,
+      String address,
+      Double latitude,
+      Double longitude,
+      String phone,
+      String email,
+      String website,
+      String description) {
     this.id = "Gym_" + UUID.randomUUID();
     this.name = name;
     this.address = address;
+    this.latitude = latitude;
+    this.longitude = longitude;
     this.phone = phone;
     this.email = email;
     this.website = website;
     this.description = description;
-
   }
 
   public String getId() {
@@ -52,6 +66,14 @@ public class Gym extends BaseEntity {
 
   public String getAddress() {
     return address;
+  }
+
+  public Double getLatitude() {
+    return latitude;
+  }
+
+  public Double getLongitude() {
+    return longitude;
   }
 
   public String getPhone() {
@@ -76,6 +98,14 @@ public class Gym extends BaseEntity {
 
   public void setAddress(String address) {
     this.address = address;
+  }
+
+  public void setLatitude(Double latitude) {
+    this.latitude = latitude;
+  }
+
+  public void setLongitude(Double longitude) {
+    this.longitude = longitude;
   }
 
   public void setPhone(String phone) {

@@ -37,22 +37,22 @@ public class UserController {
 
   @PostMapping("/{userId}/gyms/{gymId}")
   @ResponseStatus(HttpStatus.CREATED)
-  public UserResponse addUserGym(
+  public UserResponse joinUserGym(
       @PathVariable("userId") String userId,
       @PathVariable("gymId") String gymId,
-      @RequestBody UserRequest.ADD_GYM data) {
+      @RequestBody UserRequest.JOIN_GYM data) {
 
-    return userService.add_user_gym(userId, gymId, data.joinedAt());
+    return userService.user_join_gym(userId, gymId, data);
   }
 
   @PostMapping("/me/gyms/{gymId}")
   @ResponseStatus(HttpStatus.CREATED)
-  public UserResponse addMeGym(
+  public UserResponse joinMeGym(
       @AuthenticationPrincipal GymMatchPrincipal currentUser,
       @PathVariable("gymId") String gymId,
-      @RequestBody UserRequest.ADD_GYM data) {
+      @RequestBody UserRequest.JOIN_GYM data) {
 
-    return userService.add_user_gym(currentUser.getId(), gymId, data.joinedAt());
+    return userService.user_join_gym(currentUser.getId(), gymId, data);
   }
 
   @PatchMapping("/{userId}")
